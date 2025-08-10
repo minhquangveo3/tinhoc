@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn tập Tin học 3 - Kết nối tri thức</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: A single-page application with a tab-based navigation system. Each tab corresponds to a question type from the source document (Multiple Choice, True/False, Matching, etc.). This structure is intuitive for students, allowing them to focus on one skill at a time. Interactions are designed for immediate feedback (e.g., color changes on answer selection) to keep young learners engaged. This design was chosen for its clarity, simplicity, and direct mapping to the educational content, making it highly usable for the target audience of 3rd graders. -->
+    <!-- Visualization & Content Choices: The application primarily uses structured HTML and JS-driven interactivity. Goal: Test Knowledge -> Method: Multiple Choice/True-False with clickable options and immediate color-coded feedback. Goal: Test Relationships -> Method: Click-to-pair matching exercise. Goal: Test Recall -> Method: Fill-in-the-blank inputs with a "show answer" button. Goal: Encourage Synthesis -> Method: Essay questions with a toggleable "show suggested answer" button. All interactions are handled with vanilla JavaScript to ensure a lightweight and responsive experience. This approach avoids complex visualizations, focusing on clear, direct interaction with the text-based questions, which is most effective for this type of content. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF8; /* Warm neutral background */
+        }
+        .nav-button {
+            transition: all 0.3s ease;
+        }
+        .nav-button.active {
+            background-color: #3B82F6; /* Blue-500 */
+            color: white;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .question-card {
+            background-color: white;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            border: 1px solid #F3F4F6;
+        }
+        .option-button {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 0.75rem 1rem;
+            border: 1px solid #D1D5DB;
+            border-radius: 0.5rem;
+            margin-bottom: 0.5rem;
+            transition: all 0.2s ease;
+            background-color: #F9FAFB;
+        }
+        .option-button:hover:not(:disabled) {
+            background-color: #F3F4F6;
+        }
+        .option-button.correct {
+            background-color: #D1FAE5; /* Green-100 */
+            border-color: #10B981; /* Green-500 */
+            color: #065F46; /* Green-800 */
+        }
+        .option-button.incorrect {
+            background-color: #FEE2E2; /* Red-100 */
+            border-color: #EF4444; /* Red-500 */
+            color: #991B1B; /* Red-800 */
+        }
+        .matching-item {
+            padding: 0.75rem;
+            border: 2px solid #E5E7EB;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-color: white;
+        }
+        .matching-item.selected {
+            border-color: #3B82F6;
+            background-color: #EFF6FF;
+        }
+        .matching-item.matched {
+            cursor: default;
+            border-color: #10B981;
+            background-color: #D1FAE5;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8 max-w-5xl">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">Ngân hàng câu hỏi Tin học 3</h1>
+            <p class="text-lg text-gray-600 mt-2">Bộ sách Kết nối tri thức</p>
+        </header>
+
+        <nav class="flex flex-wrap justify-center gap-2 sm:gap-3 mb-8">
+            <button data-section="multiple-choice" class="nav-button active text-sm sm:text-base font-semibold py-2 px-4 rounded-full bg-white shadow-sm">Trắc nghiệm</button>
+            <button data-section="true-false" class="nav-button text-sm sm:text-base font-semibold py-2 px-4 rounded-full bg-white shadow-sm">Đúng/Sai</button>
+            <button data-section="matching" class="nav-button text-sm sm:text-base font-semibold py-2 px-4 rounded-full bg-white shadow-sm">Ghép nối</button>
+            <button data-section="fill-in-blank" class="nav-button text-sm sm:text-base font-semibold py-2 px-4 rounded-full bg-white shadow-sm">Điền khuyết</button>
+            <button data-section="essay" class="nav-button text-sm sm:text-base font-semibold py-2 px-4 rounded-full bg-white shadow-sm">Tự luận</button>
+        </nav>
+
+        <main>
+            <!-- Multiple Choice Section -->
+            <section id="multiple-choice" class="quiz-section">
+                <h2 class="text-2xl font-bold mb-4 text-center">I. TRẮC NGHIỆM NHIỀU LỰA CHỌN</h2>
+                <p class="text-center text-gray-600 mb-6 italic">Chọn đáp án đúng nhất cho mỗi câu hỏi dưới đây.</p>
+                <div id="multiple-choice-container"></div>
+            </section>
+
+            <!-- True/False Section -->
+            <section id="true-false" class="quiz-section hidden">
+                <h2 class="text-2xl font-bold mb-4 text-center">II. CÂU HỎI ĐÚNG / SAI</h2>
+                <p class="text-center text-gray-600 mb-6 italic">Xác định các phát biểu sau là Đúng hay Sai.</p>
+                <div id="true-false-container"></div>
+            </section>
+
+            <!-- Matching Section -->
+            <section id="matching" class="quiz-section hidden">
+                <h2 class="text-2xl font-bold mb-4 text-center">III. CÂU HỎI GHÉP NỐI</h2>
+                <p class="text-center text-gray-600 mb-6 italic">Hãy ghép mỗi mục ở Cột A với một mục phù hợp ở Cột B.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8" id="matching-container">
+                    <div>
+                        <h3 class="font-bold text-lg mb-3 text-center">Cột A (Thuật ngữ)</h3>
+                        <div id="matching-col-a" class="space-y-3"></div>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg mb-3 text-center">Cột B (Mô tả)</h3>
+                        <div id="matching-col-b" class="space-y-3"></div>
+                    </div>
+                </div>
+                 <div class="text-center mt-6">
+                    <button id="reset-matching-btn" class="bg-yellow-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-yellow-600 transition">Làm lại</button>
+                </div>
+            </section>
+
+            <!-- Fill in the Blank Section -->
+            <section id="fill-in-blank" class="quiz-section hidden">
+                <h2 class="text-2xl font-bold mb-4 text-center">IV. CÂU HỎI ĐIỀN KHUYẾT</h2>
+                <p class="text-center text-gray-600 mb-6 italic">Điền từ hoặc cụm từ thích hợp vào chỗ trống.</p>
+                <div id="fill-in-blank-container"></div>
+            </section>
+
+            <!-- Essay Section -->
+            <section id="essay" class="quiz-section hidden">
+                <h2 class="text-2xl font-bold mb-4 text-center">V. CÂU HỎI TỰ LUẬN</h2>
+                <p class="text-center text-gray-600 mb-6 italic">Trả lời các câu hỏi sau.</p>
+                <div id="essay-container"></div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const quizData = {
+                multipleChoice: [
+                    {
+                        question: "Bộ phận nào của máy tính có chức năng xử lí thông tin, giống như bộ não của con người?",
+                        options: ["Màn hình", "Thân máy", "Bàn phím", "Chuột"],
+                        answer: 1
+                    },
+                    {
+                        question: "Khi sử dụng máy tính, em nên ngồi đúng tư thế và giữ khoảng cách bao nhiêu giữa mắt với màn hình để bảo vệ sức khỏe?",
+                        options: ["Khoảng 10-20 cm", "Khoảng 30-40 cm", "Khoảng 50-80 cm", "Khoảng 100 cm"],
+                        answer: 2
+                    },
+                    {
+                        question: "Sơ đồ hình cây là gì?",
+                        options: ["Một loại cây cảnh được trồng để trang trí.", "Một loại sơ đồ đơn giản để biểu diễn một cách sắp xếp, phân loại cụ thể.", "Một hình vẽ các loài cây trong tự nhiên.", "Một sơ đồ chỉ đường đi trên bản đồ."],
+                        answer: 1
+                    },
+                    {
+                        question: "Để khởi động một phần mềm trên màn hình nền của máy tính, em cần thực hiện thao tác nào với chuột?",
+                        options: ["Nháy chuột", "Nháy đúp chuột", "Nháy nút phải chuột", "Kéo thả chuột"],
+                        answer: 1
+                    }
+                ],
+                trueFalse: [
+                    {
+                        statement: "Bàn phím và chuột là hai bộ phận duy nhất dùng để đưa thông tin vào máy tính.",
+                        answer: false,
+                        explanation: "Màn hình cảm ứng của máy tính bảng, điện thoại thông minh cũng có chức năng tương tự."
+                    },
+                    {
+                        statement: "Khi sử dụng máy tính, em nên dùng khăn ướt để lau bàn phím để làm sạch bụi bẩn.",
+                        answer: false,
+                        explanation: "Việc này có thể gây hỏng hóc cho thiết bị. Nên dùng khăn mềm hoặc chổi phủi bụi."
+                    },
+                    {
+                        statement: "Việc sắp xếp đồ vật hợp lí sẽ giúp em tìm kiếm được nhanh hơn nhờ vào việc tìm kiếm theo quy tắc sắp xếp.",
+                        answer: true,
+                        explanation: "Sắp xếp hợp lí giúp việc quản lí và tìm kiếm dễ dàng hơn."
+                    },
+                    {
+                        statement: "Mọi thông tin trên Internet đều chính xác và đáng tin cậy.",
+                        answer: false,
+                        explanation: "Có những thông tin không chính xác hoặc không phù hợp với lứa tuổi."
+                    }
+                ],
+                matching: {
+                    colA: ["1. Bàn phím", "2. Màn hình", "3. Chuột", "4. Thân máy"],
+                    colB: [
+                        "a) Giúp em điều khiển máy tính thuận tiện hơn.",
+                        "b) Hiển thị kết quả làm việc của máy tính.",
+                        "c) Dùng để nhập thông tin vào máy tính.",
+                        "d) Bộ phận quan trọng nhất, chứa bộ xử lí."
+                    ],
+                    answers: { 0: 2, 1: 1, 2: 0, 3: 3 }
+                },
+                fillInTheBlank: [
+                    {
+                        question: "Ba dạng thông tin thường gặp là dạng chữ, dạng hình ảnh và dạng ______________.",
+                        answer: "âm thanh"
+                    },
+                    {
+                        question: "Thông tin trong máy tính có thể được trao đổi nhờ thiết bị lưu trữ hoặc qua ______________.",
+                        answer: "Internet"
+                    },
+                    {
+                        question: "Trong khu vực chính của bàn phím, hai ngón trỏ đặt lên hai phím có gờ là phím ______________.",
+                        answer: "F và J"
+                    }
+                ],
+                essay: [
+                    {
+                        question: "Hãy nêu các bước tắt máy tính đúng cách. Tại sao chúng ta cần phải tắt máy tính đúng cách?",
+                        answer: "Các bước tắt máy tính đúng cách:\n<ol class='list-decimal list-inside mt-2'><li>Đóng các phần mềm đang mở.</li><li>Nháy chuột vào nút <b>Start</b>.</li><li>Nháy chuột vào <b>Power</b>.</li><li>Nháy chuột vào <b>Shut down</b> để tắt máy.</li></ol><p class='mt-2'>Chúng ta cần tắt máy tính đúng cách để tránh mất dữ liệu, tránh gây lỗi hệ thống hoặc hỏng hóc cho thiết bị.</p>"
+                    },
+                    {
+                        question: "Khi sử dụng Internet, em cần làm gì để bảo vệ thông tin cá nhân của mình và gia đình? Nêu ít nhất 2 việc làm cụ thể.",
+                        answer: "Khi sử dụng Internet, để bảo vệ thông tin cá nhân và gia đình, em cần:\n<ul class='list-disc list-inside mt-2'><li>Không cung cấp tên, địa chỉ, số điện thoại hay thông tin bí mật cho người lạ trên mạng.</li><li>Không gửi và nhận tệp từ người không quen biết.</li><li>Bảo vệ mật khẩu các tài khoản của mình.</li><li>Khi gặp các thông tin xấu, gây sợ hãi thì cần báo ngay cho bố mẹ hoặc thầy cô.</li></ul>"
+                    }
+                ]
+            };
+
+            const sections = document.querySelectorAll('.quiz-section');
+            const navButtons = document.querySelectorAll('.nav-button');
+
+            navButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetSection = button.dataset.section;
+
+                    navButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+
+                    sections.forEach(section => {
+                        if (section.id === targetSection) {
+                            section.classList.remove('hidden');
+                        } else {
+                            section.classList.add('hidden');
+                        }
+                    });
+                });
+            });
+
+            function renderMultipleChoice() {
+                const container = document.getElementById('multiple-choice-container');
+                quizData.multipleChoice.forEach((q, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'question-card';
+                    let optionsHTML = '';
+                    q.options.forEach((opt, optIndex) => {
+                        optionsHTML += `<button class="option-button" data-q-index="${index}" data-opt-index="${optIndex}">${String.fromCharCode(65 + optIndex)}. ${opt}</button>`;
+                    });
+                    card.innerHTML = `<p class="font-semibold mb-4"><b>Câu ${index + 1}:</b> ${q.question}</p><div class="options-container">${optionsHTML}</div>`;
+                    container.appendChild(card);
+                });
+
+                container.addEventListener('click', e => {
+                    if (e.target.classList.contains('option-button')) {
+                        const qIndex = parseInt(e.target.dataset.qIndex);
+                        const optIndex = parseInt(e.target.dataset.optIndex);
+                        const question = quizData.multipleChoice[qIndex];
+                        const optionsContainer = e.target.parentElement;
+                        
+                        Array.from(optionsContainer.children).forEach(btn => {
+                            btn.disabled = true;
+                        });
+
+                        if (optIndex === question.answer) {
+                            e.target.classList.add('correct');
+                        } else {
+                            e.target.classList.add('incorrect');
+                            optionsContainer.children[question.answer].classList.add('correct');
+                        }
+                    }
+                });
+            }
+
+            function renderTrueFalse() {
+                const container = document.getElementById('true-false-container');
+                quizData.trueFalse.forEach((q, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'question-card';
+                    card.innerHTML = `
+                        <p class="font-semibold mb-4"><b>Câu ${index + 1}:</b> ${q.statement}</p>
+                        <div class="flex gap-4">
+                            <button class="option-button flex-1 text-center" data-q-index="${index}" data-answer="true">Đúng</button>
+                            <button class="option-button flex-1 text-center" data-q-index="${index}" data-answer="false">Sai</button>
+                        </div>
+                        <p class="explanation-text hidden mt-3 text-sm text-gray-700 p-2 bg-gray-100 rounded-md"></p>
+                    `;
+                    container.appendChild(card);
+                });
+
+                container.addEventListener('click', e => {
+                    if (e.target.classList.contains('option-button')) {
+                        const qIndex = parseInt(e.target.dataset.qIndex);
+                        const userAnswer = e.target.dataset.answer === 'true';
+                        const question = quizData.trueFalse[qIndex];
+                        const parent = e.target.parentElement;
+
+                        parent.children[0].disabled = true;
+                        parent.children[1].disabled = true;
+
+                        if (userAnswer === question.answer) {
+                            e.target.classList.add('correct');
+                        } else {
+                            e.target.classList.add('incorrect');
+                            if (question.answer) {
+                                parent.children[0].classList.add('correct');
+                            } else {
+                                parent.children[1].classList.add('correct');
+                            }
+                        }
+                        
+                        const explanationEl = parent.nextElementSibling;
+                        explanationEl.textContent = `Giải thích: ${question.explanation}`;
+                        explanationEl.classList.remove('hidden');
+                    }
+                });
+            }
+
+            function renderMatching() {
+                const colAContainer = document.getElementById('matching-col-a');
+                const colBContainer = document.getElementById('matching-col-b');
+                
+                colAContainer.innerHTML = '';
+                colBContainer.innerHTML = '';
+
+                quizData.matching.colA.forEach((item, index) => {
+                    colAContainer.innerHTML += `<div class="matching-item" data-col="a" data-index="${index}">${item}</div>`;
+                });
+                quizData.matching.colB.forEach((item, index) => {
+                    colBContainer.innerHTML += `<div class="matching-item" data-col="b" data-index="${index}">${item}</div>`;
+                });
+            }
+            
+            let selectedA = null;
+            document.getElementById('matching-container').addEventListener('click', e => {
+                if (e.target.classList.contains('matching-item') && !e.target.classList.contains('matched')) {
+                    const col = e.target.dataset.col;
+                    const index = parseInt(e.target.dataset.index);
+
+                    if (col === 'a') {
+                        document.querySelectorAll('[data-col="a"].selected').forEach(el => el.classList.remove('selected'));
+                        e.target.classList.add('selected');
+                        selectedA = e.target;
+                    } else if (col === 'b' && selectedA) {
+                        const indexA = parseInt(selectedA.dataset.index);
+                        if (quizData.matching.answers[indexA] === index) {
+                            selectedA.classList.add('matched');
+                            e.target.classList.add('matched');
+                            selectedA.classList.remove('selected');
+                            selectedA = null;
+                        } else {
+                            selectedA.classList.remove('selected');
+                            selectedA = null;
+                        }
+                    }
+                }
+            });
+
+            document.getElementById('reset-matching-btn').addEventListener('click', renderMatching);
+
+            function renderFillInTheBlank() {
+                const container = document.getElementById('fill-in-blank-container');
+                quizData.fillInTheBlank.forEach((q, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'question-card';
+                    const questionText = q.question.replace('______________', `<input type="text" class="mx-2 p-1 border-b-2 border-gray-300 focus:border-blue-500 outline-none" placeholder="Điền câu trả lời">`);
+                    card.innerHTML = `
+                        <p class="font-semibold mb-4">${index + 1}. ${questionText}</p>
+                        <div class="mt-2">
+                            <button class="text-sm bg-blue-500 text-white py-1 px-3 rounded-md hover:bg-blue-600 transition show-answer-btn" data-q-index="${index}">Hiện đáp án</button>
+                            <span class="ml-4 text-green-700 font-bold answer-span hidden"></span>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+
+                container.addEventListener('click', e => {
+                    if (e.target.classList.contains('show-answer-btn')) {
+                        const qIndex = parseInt(e.target.dataset.qIndex);
+                        const question = quizData.fillInTheBlank[qIndex];
+                        const answerSpan = e.target.nextElementSibling;
+                        answerSpan.textContent = `Đáp án: ${question.answer}`;
+                        answerSpan.classList.remove('hidden');
+                        e.target.disabled = true;
+                    }
+                });
+            }
+
+            function renderEssay() {
+                const container = document.getElementById('essay-container');
+                quizData.essay.forEach((q, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'question-card';
+                    card.innerHTML = `
+                        <p class="font-semibold mb-4"><b>Câu ${index + 1}:</b> ${q.question}</p>
+                        <button class="text-sm bg-gray-600 text-white py-1 px-3 rounded-md hover:bg-gray-700 transition show-essay-answer-btn">Xem gợi ý trả lời</button>
+                        <div class="essay-answer-div hidden mt-4 p-4 bg-gray-50 rounded-lg border">${q.answer}</div>
+                    `;
+                    container.appendChild(card);
+                });
+
+                container.addEventListener('click', e => {
+                    if (e.target.classList.contains('show-essay-answer-btn')) {
+                        const answerDiv = e.target.nextElementSibling;
+                        answerDiv.classList.toggle('hidden');
+                        e.target.textContent = answerDiv.classList.contains('hidden') ? 'Xem gợi ý trả lời' : 'Ẩn gợi ý';
+                    }
+                });
+            }
+
+            renderMultipleChoice();
+            renderTrueFalse();
+            renderMatching();
+            renderFillInTheBlank();
+            renderEssay();
+        });
+    </script>
+
+</body>
+</html>
